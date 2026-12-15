@@ -32,15 +32,19 @@ jobs:
         working-directory: ESP32
         run: pio run -e esp32doit-devkit-v1
 
+      - name: Stage firmware artifacts
+        run: |
+          mkdir -p artifacts
+          ls -l ESP32/.pio/build/esp32doit-devkit-v1/
+          cp -v ESP32/.pio/build/esp32doit-devkit-v1/*.bin artifacts/ || true
+
       - name: Build filesystem image (LittleFS)
         working-directory: ESP32
         run: pio run -e esp32doit-devkit-v1 -t buildfs
 
-      - name: Collect artifacts
+      - name: Stage filesystem artifact and checksums
         run: |
-          mkdir -p artifacts
-          cp -v ESP32/.pio/build/esp32doit-devkit-v1/*.bin artifacts/ || true
-          cp -v ESP32/.pio/build/esp32doit-devkit-v1/firmware.elf artifacts/ || true
+          cp -v ESP32/.pio/build/esp32doit-devkit-v1/littlefs.bin artifacts/
           ls -l artifacts
           (cd artifacts && md5sum * > MD5SUMS.txt && cat MD5SUMS.txt)
 
