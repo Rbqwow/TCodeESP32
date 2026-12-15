@@ -1,0 +1,52 @@
+name: Build TCodeESP32 firmware (esp32doit-devkit-v1)
+
+on:
+  push:
+    branches: [ Development ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Cache PlatformIO
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.platformio
+            ~/.cache/pip
+          key: pio-${{ runner.os }}-${{ hashFiles('ESP32/platformio.ini') }}
+
+      - name: Install PlatformIO
+        run: python -m pip install -U platformio
+
+      - name: Build firmware
+        working-directory: ESP32
+        run: pio run -e esp32doit-devkit-v1
+
+      - name: Build filesystem image (LittleFS)
+        working-directory: ESP32
+        run: pio run -e esp32doit-devkit-v1 -t buildfs
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p artifacts
+          cp -v ESP32/.pio/build/esp32doit-devkit-v1/*.bin artifacts/ || true
+          cp -v ESP32/.pio/build/esp32doit-devkit-v1/firmware.elf artifacts/ || true
+          ls -l artifacts
+          (cd artifacts && md5sum * > MD5SUMS.txt && cat MD5SUMS.txt)
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: TCodeESP32-esp32doit-devkit-v1-Development
+          path: artifacts/
+          if-no-files-found: error
